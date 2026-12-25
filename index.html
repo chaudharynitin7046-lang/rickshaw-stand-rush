@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Rickshaw Stand Rush 3D</title>
 <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
 <style>
@@ -347,6 +347,52 @@ h2.screen-h{font-size:clamp(26px,5vw,38px);color:var(--gold);font-weight:900;
 .rsr-daily-goal{color:#b2ffea;font-weight:800}
 @media (prefers-reduced-motion:reduce){.rsr-fare-popup{animation:none;opacity:1}}
 
+
+/* ================= mobile landscape optimization ================= */
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%;height:100dvh}
+#game,#game canvas,#hud,#touch{touch-action:none}
+#game canvas{width:100%;height:100%}
+.panel{touch-action:pan-y}
+.big-btn,.icon-btn{touch-action:manipulation}
+/* rotate-to-landscape overlay (mobile portrait) */
+#rotate-overlay{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;
+  background:linear-gradient(160deg,#0a2418,#123c2b 60%,#1d9e4b);color:#fff}
+body.portrait-mobile #rotate-overlay{display:flex}
+#rotate-overlay .rot-phone{font-size:84px;line-height:1;animation:rotPhone 1.6s ease-in-out infinite}
+@keyframes rotPhone{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#rotate-overlay h2{font-size:clamp(26px,7vw,38px);font-weight:900;color:var(--gold-2);
+  text-shadow:0 3px 0 rgba(120,72,0,.85),0 7px 16px rgba(0,0,0,.45)}
+#rotate-overlay p{font-size:clamp(16px,4.5vw,20px);font-weight:700;color:var(--ink-dim);line-height:1.5}
+#rotate-overlay .rot-badge{background:linear-gradient(180deg,#ffe14d,var(--gold));color:#26200a;
+  font-weight:900;font-size:12px;letter-spacing:2.2px;padding:5px 14px;border-radius:7px;border:2px solid #26200a}
+/* landscape phones: compact HUD, big thumb controls, no overlaps */
+@media (orientation:landscape) and (max-height:540px){
+  .hud-top{top:calc(6px + var(--safe-t));left:calc(8px + var(--safe-l));right:calc(8px + var(--safe-r))}
+  .hud-box{min-width:88px;padding:4px 12px 5px;font-size:17px;border-radius:11px}
+  .hud-box small{font-size:9px;letter-spacing:1.6px}
+  #nav{top:calc(58px + var(--safe-t));padding:3px 14px 3px 4px;gap:8px}
+  .nav-compass{width:36px;height:36px;flex-basis:36px}
+  #nav-arrow{font-size:19px}
+  #nav-label{font-size:10px}
+  #nav-dist{font-size:14px}
+  .hud-btns{flex-direction:row;top:calc(58px + var(--safe-t));right:calc(10px + var(--safe-r));gap:7px}
+  .icon-btn{width:42px;height:42px;font-size:17px}
+  #damage-wrap{left:50%;transform:translateX(-50%);bottom:calc(10px + var(--safe-b));
+    width:min(210px,30vw);padding:5px 10px 7px}
+  #damage-bar{height:10px}
+  #touch{padding:0 calc(16px + var(--safe-r)) calc(14px + var(--safe-b)) calc(16px + var(--safe-l))}
+  .touch-group{gap:14px}
+  .touch-btn{width:80px;height:80px;font-size:30px;background:rgba(9,34,22,.5)}
+  .touch-btn.small{width:76px;height:76px;font-size:22px}
+  #btn-go{width:88px;height:88px}
+  #toast{bottom:calc(31% + var(--safe-b))}
+  .screen{padding:8px}
+  .panel{max-height:calc(100dvh - 16px)}
+  #level-grid{grid-template-columns:repeat(10,1fr);max-height:44dvh}
+}
+@media (prefers-reduced-motion:reduce){#rotate-overlay .rot-phone{animation:none;transform:rotate(-90deg)}}
 </style>
 </head>
 <body>
@@ -387,6 +433,12 @@ h2.screen-h{font-size:clamp(26px,5vw,38px);color:var(--gold);font-weight:900;
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="rotate-overlay" role="alertdialog" aria-label="Rotate your phone to landscape">
+  <div class="rot-badge">🛺 RICKSHAW STAND RUSH 3D</div>
+  <div class="rot-phone">📱</div>
+  <h2>Phone ko landscape karo!</h2>
+  <p>Rotate your phone sideways 🔄<br>Game landscape me best chalega — badi screen, asaan controls!</p>
+</div>
 
 <div class="screen" id="screen-title">
   <div class="panel" role="dialog" aria-modal="true" aria-label="Rickshaw Stand Rush main menu" tabindex="-1">
@@ -1847,7 +1899,7 @@ var spawnTraffic, updateTraffic;
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true});}
 catch(e){document.body.innerHTML='<div style="padding:40px;font-family:Arial">WebGL is not available on this device/browser.</div>';throw e;}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4)?1.5:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -6896,6 +6948,40 @@ function resize(){
   camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);resize();
+/* ---- mobile landscape: rotate prompt, orientation handling, fullscreen ---- */
+(function(){
+  var coarse=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+  function isMobile(){return coarse||navigator.maxTouchPoints>0||Math.min(window.innerWidth,window.innerHeight)<=600;}
+  function checkOrientation(){
+    var portrait=window.innerHeight>window.innerWidth;
+    var block=portrait&&isMobile();
+    document.body.classList.toggle('portrait-mobile',block);
+    if(block&&!window.__rotateBlock&&typeof clearKeys==='function')clearKeys();
+    window.__rotateBlock=block;
+    resize();
+  }
+  window.addEventListener('orientationchange',function(){setTimeout(checkOrientation,60);setTimeout(checkOrientation,350);});
+  window.addEventListener('resize',checkOrientation);
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',checkOrientation);
+  checkOrientation();
+  /* first tap on touch device: fullscreen + lock landscape (best effort) */
+  var triedFS=false;
+  document.addEventListener('pointerdown',function(){
+    if(triedFS||!coarse)return;triedFS=true;
+    try{
+      var el=document.documentElement;
+      var p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
+      var lock=function(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
+      if(p&&p.then)p.then(lock).catch(lock);else lock();
+    }catch(e){}
+  },{passive:true});
+  /* stop pull-refresh / pinch-zoom gestures outside scrollable panels */
+  document.addEventListener('touchmove',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('.panel'))return;
+    e.preventDefault();
+  },{passive:false});
+  document.addEventListener('gesturestart',function(e){e.preventDefault();});
+})();
 buildLevel(Math.min(progress.unlocked,50));
 G.state='menu';
 $('btn-mute').textContent=progress.muted?'🔇':'🔊';
@@ -6907,7 +6993,7 @@ function loop(now){
   const dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
   const tNow=now/1000;
   const steps=dt>0.05?2:1;
-  for(let i=0;i<steps;i++)update(dt/steps,tNow);
+  if(!window.__rotateBlock)for(let i=0;i<steps;i++)update(dt/steps,tNow);
   updateCamera(dt,tNow);
   renderer.render(scene,camera);
   if(_firstFrame){_firstFrame=false;poki('gameLoadingFinished');}
