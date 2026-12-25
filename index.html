@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<!-- rsr-version: 2026-12-25-landscape-only-v3 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Rickshaw Stand Rush 3D</title>
 <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
@@ -356,10 +360,12 @@ body{position:fixed;inset:0;width:100%;height:100dvh}
 .panel{touch-action:pan-y}
 .big-btn,.icon-btn{touch-action:manipulation}
 /* rotate-to-landscape overlay (mobile portrait) */
-#rotate-overlay{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;
+#rotate-overlay{position:fixed;inset:0;z-index:99999;display:none;pointer-events:auto;flex-direction:column;
   align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;
   background:linear-gradient(160deg,#0a2418,#123c2b 60%,#1d9e4b);color:#fff}
 body.portrait-mobile #rotate-overlay{display:flex}
+@media (orientation:portrait){#rotate-overlay{display:flex!important}}
+body.portrait-mobile #touch,body.portrait-mobile #hud{visibility:hidden!important;pointer-events:none!important}
 #rotate-overlay .rot-phone{font-size:84px;line-height:1;animation:rotPhone 1.6s ease-in-out infinite}
 @keyframes rotPhone{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 #rotate-overlay h2{font-size:clamp(26px,7vw,38px);font-weight:900;color:var(--gold-2);
@@ -6422,6 +6428,7 @@ function clearKeys(){
   document.querySelectorAll('.touch-btn.active').forEach(el=>el.classList.remove('active'));
 }
 window.addEventListener('keydown',e=>{
+  if(window.__rotateBlock)return;
   const k=e.key.toLowerCase();
   keys[k]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
@@ -6951,10 +6958,9 @@ window.addEventListener('resize',resize);resize();
 /* ---- mobile landscape: rotate prompt, orientation handling, fullscreen ---- */
 (function(){
   var coarse=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
-  function isMobile(){return coarse||navigator.maxTouchPoints>0||Math.min(window.innerWidth,window.innerHeight)<=600;}
   function checkOrientation(){
-    var portrait=window.innerHeight>window.innerWidth;
-    var block=portrait&&isMobile();
+    /* landscape ONLY: portrait aspect ratio blocks on every device */
+    var block=window.innerWidth<window.innerHeight;
     document.body.classList.toggle('portrait-mobile',block);
     if(block&&!window.__rotateBlock&&typeof clearKeys==='function')clearKeys();
     window.__rotateBlock=block;
@@ -6992,8 +6998,9 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
   const tNow=now/1000;
+  if(window.__rotateBlock)return; /* portrait: frozen, overlay only */
   const steps=dt>0.05?2:1;
-  if(!window.__rotateBlock)for(let i=0;i<steps;i++)update(dt/steps,tNow);
+  for(let i=0;i<steps;i++)update(dt/steps,tNow);
   updateCamera(dt,tNow);
   renderer.render(scene,camera);
   if(_firstFrame){_firstFrame=false;poki('gameLoadingFinished');}
